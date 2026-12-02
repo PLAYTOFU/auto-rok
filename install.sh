@@ -138,11 +138,11 @@ echo "==> Installing to ${DEST_APP}..."
 if [ -w "$INSTALL_DIR" ]; then
   rm -rf "$DEST_APP"
   cp -R "${MOUNT_DIR}/${APP_NAME}.app" "$DEST_APP"
-  xattr -cr "$DEST_APP" 2>/dev/null || true
+  /usr/bin/xattr -cr "$DEST_APP" 2>/dev/null || true
 else
   sudo rm -rf "$DEST_APP"
   sudo cp -R "${MOUNT_DIR}/${APP_NAME}.app" "$DEST_APP"
-  sudo xattr -cr "$DEST_APP" 2>/dev/null || true
+  sudo /usr/bin/xattr -cr "$DEST_APP" 2>/dev/null || true
 fi
 
 echo ""

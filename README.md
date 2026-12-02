@@ -16,7 +16,8 @@ curl -fsSL https://raw.githubusercontent.com/lo-fin/auto-rok-release/main/instal
 
 Or with **Homebrew**:
 ```bash
-brew install --cask --no-quarantine lo-fin/auto-rok-release/autorok
+brew tap lo-fin/autorok https://github.com/lo-fin/auto-rok-release.git
+brew install --cask lo-fin/autorok/autorok
 ```
 
 ### Windows (x64)

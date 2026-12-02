@@ -1,8 +1,8 @@
 cask "autorok" do
   arch arm: "arm64"
 
-  version "1.0.0"
-  sha256 "04485d7451562a6563683248e54b0e0da9b79d4f42ba995a6e771600b252243e"
+  version "1.0.1"
+  sha256 "a8e670d85ebc1fde541a00dd782baddd54fb81aa9689766d3e6ffce1284e6e64"
 
   url "https://github.com/lo-fin/auto-rok-release/releases/download/v#{version}/AutoRok-v#{version}-macos-#{arch}.dmg"
   name "AutoRok"
@@ -12,6 +12,12 @@ cask "autorok" do
   depends_on arch: :arm64
 
   app "AutoRok.app"
+
+  postflight do
+    system_command "/usr/bin/xattr",
+                   args: ["-cr", "#{appdir}/AutoRok.app"],
+                   sudo: false
+  end
 
   zap trash: [
     "~/Library/Application Support/AutoRok",
