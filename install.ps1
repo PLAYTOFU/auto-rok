@@ -1,8 +1,8 @@
 $ErrorActionPreference = "Stop"
 
 $Repo = "lo-fin/auto-rok-release"
-$AppName = "RoK Auto Farm Gem"
-$ArtifactPrefix = "RoK-Auto-Farm-Gem"
+$AppName = "AutoRok"
+$ArtifactPrefix = "AutoRok"
 $InstallRoot = Join-Path $env:LOCALAPPDATA "Programs\$AppName"
 $ExePath = Join-Path $InstallRoot "$AppName.exe"
 

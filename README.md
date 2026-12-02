@@ -1,6 +1,6 @@
-# RoK Auto Farm Gem — Releases
+# AutoRok — Releases
 
-Official download hub for **RoK Auto Farm Gem** (macOS Apple Silicon & Windows x64).
+Official download hub for **AutoRok** (macOS Apple Silicon & Windows x64).
 
 ---
 
@@ -16,7 +16,7 @@ curl -fsSL https://raw.githubusercontent.com/lo-fin/auto-rok-release/main/instal
 
 Or with **Homebrew**:
 ```bash
-brew install --cask --no-quarantine lo-fin/auto-rok-release/rok-auto-farm-gem
+brew install --cask --no-quarantine lo-fin/auto-rok-release/autorok
 ```
 
 ### Windows (x64)
@@ -35,10 +35,10 @@ Visit the [Latest Release](https://github.com/lo-fin/auto-rok-release/releases/l
 
 ### Manual macOS Note (Gatekeeper)
 If you downloaded the `.dmg` via a browser and macOS blocks the unsigned app on first launch:
-1. Drag **RoK Auto Farm Gem.app** into **Applications**.
+1. Drag **AutoRok.app** into **Applications**.
 2. Either run once in Terminal:
    ```bash
-   xattr -cr "/Applications/RoK Auto Farm Gem.app"
+   xattr -cr "/Applications/AutoRok.app"
    ```
    Or go to **System Settings → Privacy & Security → Open Anyway**.
 

@@ -2,8 +2,8 @@
 set -euo pipefail
 
 REPO="lo-fin/auto-rok-release"
-APP_NAME="RoK Auto Farm Gem"
-ARTIFACT_PREFIX="RoK-Auto-Farm-Gem"
+APP_NAME="AutoRok"
+ARTIFACT_PREFIX="AutoRok"
 INSTALL_DIR="/Applications"
 DEST_APP="${INSTALL_DIR}/${APP_NAME}.app"
 
