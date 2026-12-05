@@ -1,8 +1,8 @@
 cask "autorok" do
   arch arm: "arm64"
 
-  version "1.5.0"
-  sha256 "e476048beefb12fe86ed2eb323aaa5dfdd03b1eacceace0af4b53bbb63b999a5"
+  version "1.6.0"
+  sha256 "332095121df1ffc6ca00696a26a7bf3bce932324c81a9a7bb7f947cf6b7db328"
 
   url "https://github.com/lo-fin/auto-rok-release/releases/download/v#{version}/AutoRok-v#{version}-macos-#{arch}.dmg"
   name "AutoRok"
