@@ -9,21 +9,21 @@ Official download hub for **AutoRok** (macOS Apple Silicon & Windows x64).
 ### macOS (Apple Silicon)
 Open **Terminal** and paste:
 ```bash
-curl -fsSL https://raw.githubusercontent.com/lo-fin/auto-rok-release/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/PLAYTOFU/auto-rok/main/install.sh | bash
 ```
 - Automatically checks for **BlueStacks Air** and installs it if missing (pass `SKIP_BLUESTACKS=1` to skip).
 - Downloads the latest `.dmg`, verifies SHA-256, clears macOS Gatekeeper quarantine, and installs to `/Applications`.
 
 Or with **Homebrew**:
 ```bash
-brew tap lo-fin/autorok https://github.com/lo-fin/auto-rok-release.git
-brew install --cask lo-fin/autorok/autorok
+brew tap playtofu/autorok https://github.com/PLAYTOFU/auto-rok.git
+brew install --cask playtofu/autorok/autorok
 ```
 
 ### Windows (x64)
 Open **PowerShell** and paste:
 ```powershell
-irm https://raw.githubusercontent.com/lo-fin/auto-rok-release/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/PLAYTOFU/auto-rok/main/install.ps1 | iex
 ```
 - Automatically checks for **BlueStacks 5** and installs it if missing (set `$env:SKIP_BLUESTACKS = "1"` before running to skip).
 - Downloads the latest `.zip`, verifies SHA-256, unblocks SmartScreen, and creates Desktop + Start Menu shortcuts.
@@ -34,7 +34,7 @@ irm https://raw.githubusercontent.com/lo-fin/auto-rok-release/main/install.ps1 |
 
 ## Manual Download
 
-Visit the [Latest Release](https://github.com/lo-fin/auto-rok-release/releases/latest) page to download the `.dmg` (macOS) or `.zip` (Windows) directly and view full release notes.
+Visit the [Latest Release](https://github.com/PLAYTOFU/auto-rok/releases/latest) page to download the `.dmg` (macOS) or `.zip` (Windows) directly and view full release notes.
 
 ### Manual macOS Note (Gatekeeper)
 If you downloaded the `.dmg` via a browser and macOS blocks the unsigned app on first launch:

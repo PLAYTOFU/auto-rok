@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 
-$Repo = "lo-fin/auto-rok-release"
+$Repo = "PLAYTOFU/auto-rok"
 $AppName = "AutoRok"
 $ArtifactPrefix = "AutoRok"
 $InstallRoot = Join-Path $env:LOCALAPPDATA "Programs\$AppName"

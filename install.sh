@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO="lo-fin/auto-rok-release"
+REPO="PLAYTOFU/auto-rok"
 APP_NAME="AutoRok"
 ARTIFACT_PREFIX="AutoRok"
 INSTALL_DIR="/Applications"
