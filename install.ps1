@@ -24,138 +24,7 @@ $BaseUrl = "https://github.com/$Repo/releases/download/$Tag"
 $TmpDir = Join-Path ([System.IO.Path]::GetTempPath()) ("rok-install-" + [System.Guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $TmpDir -Force | Out-Null
 
-function Test-BlueStacksInstalled {
-    $RegPaths = @(
-        "HKLM:\SOFTWARE\BlueStacks_nxt",
-        "HKLM:\SOFTWARE\WOW6432Node\BlueStacks_nxt",
-        "HKLM:\SOFTWARE\BlueStacks"
-    )
-    foreach ($RegPath in $RegPaths) {
-        try {
-            $InstallDir = (Get-ItemProperty -Path $RegPath -Name "InstallDir" -ErrorAction SilentlyContinue).InstallDir
-            if (-not [string]::IsNullOrWhiteSpace($InstallDir)) {
-                if ((Test-Path (Join-Path $InstallDir "HD-Player.exe")) -or (Test-Path (Join-Path $InstallDir "HD-Adb.exe"))) {
-                    return $true
-                }
-            }
-        } catch {
-            # Ignore registry read errors and continue checking other paths.
-        }
-    }
-
-    $KnownPaths = @(
-        "C:\Program Files\BlueStacks_nxt\HD-Player.exe",
-        "C:\Program Files (x86)\BlueStacks_nxt\HD-Player.exe",
-        "C:\Program Files\BlueStacks\HD-Player.exe",
-        "C:\Program Files\BlueStacks_nxt\HD-Adb.exe",
-        "C:\Program Files (x86)\BlueStacks_nxt\HD-Adb.exe",
-        "C:\Program Files\BlueStacks\HD-Adb.exe"
-    )
-    foreach ($Candidate in $KnownPaths) {
-        if (Test-Path $Candidate) {
-            return $true
-        }
-    }
-    return $false
-}
-
-function Install-BlueStacks {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$TempDir
-    )
-
-    if ($env:SKIP_BLUESTACKS -eq "1") {
-        Write-Host "==> Skipping BlueStacks 5 check (SKIP_BLUESTACKS=1)."
-        return
-    }
-
-    if (Test-BlueStacksInstalled) {
-        Write-Host "==> BlueStacks 5 is already installed."
-        return
-    }
-
-    Write-Host "==> BlueStacks 5 not found. Installing BlueStacks 5..."
-
-    $Winget = Get-Command winget -ErrorAction SilentlyContinue
-    if ($Winget) {
-        try {
-            & $Winget.Source install --id BlueStack.BlueStacks -e --source winget --accept-package-agreements --accept-source-agreements
-            if ($LASTEXITCODE -eq 0 -or (Test-BlueStacksInstalled)) {
-                Write-Host "==> BlueStacks 5 installed via winget."
-                return
-            }
-            Write-Host "Warning: winget install did not complete (exit $LASTEXITCODE), falling back to official installer..." -ForegroundColor Yellow
-        } catch {
-            Write-Host "Warning: winget install failed ($($_.Exception.Message)), falling back to official installer..." -ForegroundColor Yellow
-        }
-    }
-
-    $InstallerUrl = $null
-    $InstallerSha = $null
-    try {
-        $Versions = Invoke-RestMethod -Uri "https://api.github.com/repos/microsoft/winget-pkgs/contents/manifests/b/BlueStack/BlueStacks" -Headers @{ "User-Agent" = "RoK-Installer" }
-        $LatestVer = $Versions | Where-Object { $_.type -eq "dir" } | ForEach-Object {
-            $Parsed = $null
-            if ([version]::TryParse($_.name, [ref]$Parsed)) {
-                [PSCustomObject]@{ Name = $_.name; Version = $Parsed }
-            }
-        } | Sort-Object Version -Descending | Select-Object -First 1
-
-        if ($LatestVer) {
-            $ManifestUrl = "https://raw.githubusercontent.com/microsoft/winget-pkgs/master/manifests/b/BlueStack/BlueStacks/$($LatestVer.Name)/BlueStack.BlueStacks.installer.yaml"
-            $ManifestText = (Invoke-WebRequest -Uri $ManifestUrl -Headers @{ "User-Agent" = "RoK-Installer" } -UseBasicParsing).Content
-
-            $X64Match = [regex]::Match($ManifestText, '(?s)Architecture:\s*x64.*?InstallerUrl:\s*(\S+).*?InstallerSha256:\s*([0-9A-Fa-f]{64})')
-            if ($X64Match.Success) {
-                $InstallerUrl = $X64Match.Groups[1].Value.Trim()
-                $InstallerSha = $X64Match.Groups[2].Value.Trim().ToLower()
-            } else {
-                $UrlMatch = [regex]::Match($ManifestText, '(?m)^\s*InstallerUrl:\s*(\S+)')
-                $ShaMatch = [regex]::Match($ManifestText, '(?m)^\s*InstallerSha256:\s*([0-9A-Fa-f]{64})')
-                if ($UrlMatch.Success) { $InstallerUrl = $UrlMatch.Groups[1].Value.Trim() }
-                if ($ShaMatch.Success) { $InstallerSha = $ShaMatch.Groups[1].Value.Trim().ToLower() }
-            }
-        }
-    } catch {
-        # Handled below if InstallerUrl could not be resolved.
-    }
-
-    if ([string]::IsNullOrWhiteSpace($InstallerUrl)) {
-        Write-Host "Warning: Could not resolve official BlueStacks 5 download URL." -ForegroundColor Yellow
-        Write-Host "Please install BlueStacks 5 manually from: https://www.bluestacks.com/download.html" -ForegroundColor Yellow
-        return
-    }
-
-    $InstallerPath = Join-Path $TempDir "BlueStacks5Installer.exe"
-    try {
-        Write-Host "==> Downloading BlueStacks 5 installer..."
-        Invoke-WebRequest -Uri $InstallerUrl -OutFile $InstallerPath -UseBasicParsing
-
-        if (-not [string]::IsNullOrWhiteSpace($InstallerSha)) {
-            $ActualSha = (Get-FileHash -Path $InstallerPath -Algorithm SHA256).Hash.ToLower()
-            if ($InstallerSha -ne $ActualSha) {
-                Write-Host "Warning: BlueStacks 5 checksum mismatch. Skipping automatic install." -ForegroundColor Yellow
-                return
-            }
-            Write-Host "==> BlueStacks 5 SHA-256 verified."
-        }
-
-        Write-Host "==> Running BlueStacks 5 installer (approve UAC prompt if asked)..."
-        $Proc = Start-Process -FilePath $InstallerPath -ArgumentList "-s" -Verb RunAs -Wait -PassThru
-        if ($Proc.ExitCode -eq 0 -or (Test-BlueStacksInstalled)) {
-            Write-Host "==> BlueStacks 5 installed successfully."
-        } else {
-            Write-Host "Warning: BlueStacks 5 installation did not complete (exit $($Proc.ExitCode)). Install manually from https://www.bluestacks.com/download.html" -ForegroundColor Yellow
-        }
-    } catch {
-        Write-Host "Warning: BlueStacks 5 installation did not complete ($($_.Exception.Message)). Install manually from https://www.bluestacks.com/download.html" -ForegroundColor Yellow
-    }
-}
-
 try {
-    Install-BlueStacks -TempDir $TmpDir
-
     $ZipPath = Join-Path $TmpDir $ZipName
     $SumsPath = Join-Path $TmpDir "SHA256SUMS.txt"
 
@@ -179,10 +48,15 @@ try {
         }
     }
 
+    # Move out of $InstallRoot so PowerShell itself does not hold a directory lock
+    # when replacing an existing installation during in-app self-update.
+    Set-Location -LiteralPath ([System.IO.Path]::GetTempPath())
+
     $Running = Get-Process -Name $AppName -ErrorAction SilentlyContinue
     if ($Running) {
         Write-Host "==> Closing running $AppName..."
-        $Running | Stop-Process -Force
+        $Running | Stop-Process -Force -ErrorAction SilentlyContinue
+        $Running | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue
         Start-Sleep -Seconds 1
     }
 
@@ -197,7 +71,19 @@ try {
 
     Write-Host "==> Installing to $InstallRoot..."
     if (Test-Path $InstallRoot) {
-        Remove-Item -Path $InstallRoot -Recurse -Force
+        $Removed = $false
+        for ($Attempt = 1; $Attempt -le 5; $Attempt++) {
+            try {
+                Remove-Item -Path $InstallRoot -Recurse -Force -ErrorAction Stop
+                $Removed = $true
+                break
+            } catch {
+                if ($Attempt -eq 5) {
+                    throw "Could not replace $InstallRoot (files still in use): $($_.Exception.Message)"
+                }
+                Start-Sleep -Seconds 1
+            }
+        }
     }
     New-Item -ItemType Directory -Path (Split-Path $InstallRoot -Parent) -Force | Out-Null
     Copy-Item -Path $SourceDir -Destination $InstallRoot -Recurse -Force
@@ -228,7 +114,45 @@ try {
 
     if ($env:NO_LAUNCH -ne "1" -and (Test-Path $ExePath)) {
         Write-Host "==> Launching $AppName..."
-        Start-Process -FilePath $ExePath -WorkingDirectory $InstallRoot
+        try {
+            Start-Process -FilePath $ExePath -WorkingDirectory $InstallRoot
+        } catch {
+            $ErrMsg = $_.Exception.Message
+            $SacState = $null
+            try {
+                $SacState = (Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy" -Name "VerifiedAndReputablePolicyState" -ErrorAction SilentlyContinue).VerifiedAndReputablePolicyState
+            } catch {
+                # Ignore registry read errors.
+            }
+
+            $IsAppControlBlock = (
+                $SacState -eq 1 -or
+                $ErrMsg -match "Application Control policy" -or
+                $ErrMsg -match "blocked this file" -or
+                $ErrMsg -match "group policy"
+            )
+
+            Write-Host ""
+            if ($IsAppControlBlock) {
+                Write-Host "WARNING: Windows Smart App Control blocked launching $AppName." -ForegroundColor Yellow
+                Write-Host "$AppName is already installed, so you do NOT need to re-install." -ForegroundColor Yellow
+                Write-Host ""
+                Write-Host "To fix this:" -ForegroundColor Cyan
+                Write-Host "  1. Open Windows Security -> App & browser control -> Smart App Control settings"
+                Write-Host "  2. Switch Smart App Control to Off"
+                Write-Host "  3. Double-click the $AppName shortcut on your Desktop"
+                Write-Host ""
+                Write-Host "Opening Windows Security settings for you..." -ForegroundColor Cyan
+                try {
+                    Start-Process "windowsdefender://appbrowser"
+                } catch {
+                    # Ignore if Windows Security URI cannot be opened.
+                }
+            } else {
+                Write-Host "Warning: Could not launch $AppName automatically ($ErrMsg)." -ForegroundColor Yellow
+                Write-Host "Please open $AppName from the Desktop shortcut or: $ExePath" -ForegroundColor Yellow
+            }
+        }
     }
 } finally {
     if (Test-Path $TmpDir) {

@@ -44,63 +44,7 @@ cleanup() {
   rm -rf "$TMP_DIR"
 }
 trap cleanup EXIT
-
-install_bluestacks_air() {
-  if [ "${SKIP_BLUESTACKS:-0}" = "1" ]; then
-    echo "==> Skipping BlueStacks Air check (SKIP_BLUESTACKS=1)."
-    return 0
-  fi
-
-  if [ -d "/Applications/BlueStacks.app" ] || [ -d "${HOME}/Applications/BlueStacks.app" ]; then
-    echo "==> BlueStacks Air is already installed."
-    return 0
-  fi
-
-  echo "==> BlueStacks Air not found. Installing BlueStacks Air..."
-  if command -v brew >/dev/null 2>&1; then
-    if brew install --cask bluestacks; then
-      echo "==> BlueStacks Air installed via Homebrew."
-      return 0
-    fi
-    echo "Warning: Homebrew install failed, falling back to official installer..."
-  fi
-
-  local cask_json pkg_url pkg_sha pkg_path actual_sha
-  cask_json="$(curl -fsSL "https://formulae.brew.sh/api/cask/bluestacks.json" 2>/dev/null || true)"
-  pkg_url="$(printf '%s' "$cask_json" | grep -oE '"url":"https://[^"]+\.pkg"' | head -n 1 | sed 's/^"url":"//; s/"$//')"
-  pkg_sha="$(printf '%s' "$cask_json" | grep -oE '"sha256":"[0-9a-f]{64}"' | head -n 1 | sed 's/^"sha256":"//; s/"$//')"
-
-  if [ -z "$pkg_url" ]; then
-    echo "Warning: Could not resolve official BlueStacks Air download URL."
-    echo "Please install BlueStacks Air manually from: https://www.bluestacks.com/mac"
-    return 0
-  fi
-
-  pkg_path="${TMP_DIR}/BlueStacksAir.pkg"
-  echo "==> Downloading BlueStacks Air installer..."
-  if ! curl -fL --progress-bar "$pkg_url" -o "$pkg_path"; then
-    echo "Warning: Failed to download BlueStacks Air. Install manually from https://www.bluestacks.com/mac"
-    return 0
-  fi
-
-  if [ -n "$pkg_sha" ]; then
-    actual_sha="$(shasum -a 256 "$pkg_path" | awk '{ print $1 }')"
-    if [ "$pkg_sha" != "$actual_sha" ]; then
-      echo "Warning: BlueStacks Air checksum mismatch. Skipping automatic install."
-      return 0
-    fi
-    echo "==> BlueStacks Air SHA-256 verified."
-  fi
-
-  echo "==> Running BlueStacks Air installer (enter your Mac password if prompted)..."
-  if sudo installer -pkg "$pkg_path" -target /; then
-    echo "==> BlueStacks Air installed successfully."
-  else
-    echo "Warning: BlueStacks Air installation did not complete. Install manually from https://www.bluestacks.com/mac"
-  fi
-}
-
-install_bluestacks_air
+cd /tmp
 
 echo "==> Downloading ${DMG_NAME}..."
 curl -fL --progress-bar "${BASE_URL}/${DMG_NAME}" -o "$DMG_PATH"
@@ -131,7 +75,18 @@ fi
 if pgrep -x "$APP_NAME" >/dev/null 2>&1; then
   echo "==> Closing running ${APP_NAME}..."
   osascript -e "tell application \"${APP_NAME}\" to quit" >/dev/null 2>&1 || true
-  sleep 1
+  for _ in 1 2 3 4 5; do
+    pgrep -x "$APP_NAME" >/dev/null 2>&1 || break
+    sleep 1
+  done
+  if pgrep -x "$APP_NAME" >/dev/null 2>&1; then
+    pkill -x "$APP_NAME" >/dev/null 2>&1 || true
+    sleep 1
+  fi
+  if pgrep -x "$APP_NAME" >/dev/null 2>&1; then
+    pkill -9 -x "$APP_NAME" >/dev/null 2>&1 || true
+    sleep 1
+  fi
 fi
 
 echo "==> Installing to ${DEST_APP}..."

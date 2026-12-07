@@ -11,7 +11,6 @@ Open **Terminal** and paste:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/PLAYTOFU/auto-rok/main/install.sh | bash
 ```
-- Automatically checks for **BlueStacks Air** and installs it if missing (pass `SKIP_BLUESTACKS=1` to skip).
 - Downloads the latest `.dmg`, verifies SHA-256, clears macOS Gatekeeper quarantine, and installs to `/Applications`.
 
 Or with **Homebrew**:
@@ -25,7 +24,6 @@ Open **PowerShell** and paste:
 ```powershell
 irm https://raw.githubusercontent.com/PLAYTOFU/auto-rok/main/install.ps1 | iex
 ```
-- Automatically checks for **BlueStacks 5** and installs it if missing (set `$env:SKIP_BLUESTACKS = "1"` before running to skip).
 - Downloads the latest `.zip`, verifies SHA-256, unblocks SmartScreen, and creates Desktop + Start Menu shortcuts.
 
 > **Updating:** Re-run the exact same command above to upgrade to the latest version. Your settings and accounts are preserved.
