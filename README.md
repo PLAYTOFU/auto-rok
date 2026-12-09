@@ -1,47 +1,47 @@
-# AutoRok — Releases
+# AutoRok — Bản phát hành
 
-Official download hub for **AutoRok** (macOS Apple Silicon & Windows x64).
+Trang tải chính thức cho **AutoRok** (macOS Apple Silicon & Windows x64).
 
 ---
 
-## Quick Install & Auto-Update (Recommended)
+## Cài đặt nhanh & Tự động cập nhật (Khuyên dùng)
 
 ### macOS (Apple Silicon)
-Open **Terminal** and paste:
+Mở **Terminal** và dán lệnh sau:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/PLAYTOFU/auto-rok/main/install.sh | bash
 ```
-- Downloads the latest `.dmg`, verifies SHA-256, clears macOS Gatekeeper quarantine, and installs to `/Applications`.
+- Tự động tải file `.dmg` mới nhất, kiểm tra SHA-256, gỡ cờ kiểm duyệt Gatekeeper của macOS và cài vào `/Applications`.
 
-Or with **Homebrew**:
+Hoặc cài qua **Homebrew**:
 ```bash
 brew tap playtofu/autorok https://github.com/PLAYTOFU/auto-rok.git
 brew install --cask playtofu/autorok/autorok
 ```
 
 ### Windows (x64)
-Open **PowerShell** and paste:
+Mở **PowerShell** và dán lệnh sau:
 ```powershell
 irm https://raw.githubusercontent.com/PLAYTOFU/auto-rok/main/install.ps1 | iex
 ```
-- Downloads the latest `.zip`, verifies SHA-256, unblocks SmartScreen, and creates Desktop + Start Menu shortcuts.
+- Tự động tải file `.zip` mới nhất, kiểm tra SHA-256, bỏ chặn SmartScreen và tạo shortcut trên Desktop + Start Menu.
 
-> **Updating:** Re-run the exact same command above to upgrade to the latest version. Your settings and accounts are preserved.
+> **Cập nhật:** Chạy lại đúng dòng lệnh ở trên để nâng cấp lên phiên bản mới nhất. Toàn bộ cài đặt và tài khoản của bạn đều được giữ nguyên.
 
 ---
 
-## Manual Download
+## Tải thủ công
 
-Visit the [Latest Release](https://github.com/PLAYTOFU/auto-rok/releases/latest) page to download the `.dmg` (macOS) or `.zip` (Windows) directly and view full release notes.
+Truy cập trang [Latest Release](https://github.com/PLAYTOFU/auto-rok/releases/latest) để tải trực tiếp file `.dmg` (macOS) hoặc `.zip` (Windows) và xem đầy đủ ghi chú phát hành.
 
-### Manual macOS Note (Gatekeeper)
-If you downloaded the `.dmg` via a browser and macOS blocks the unsigned app on first launch:
-1. Drag **AutoRok.app** into **Applications**.
-2. Either run once in Terminal:
+### Lưu ý khi cài thủ công trên macOS (Gatekeeper)
+Nếu bạn tải file `.dmg` bằng trình duyệt và macOS chặn ứng dụng chưa ký ở lần mở đầu tiên:
+1. Kéo **AutoRok.app** vào thư mục **Applications**.
+2. Chạy một lần trong Terminal:
    ```bash
    xattr -cr "/Applications/AutoRok.app"
    ```
-   Or go to **System Settings → Privacy & Security → Open Anyway**.
+   Hoặc vào **System Settings → Privacy & Security → Open Anyway**.
 
-### Requirements
-- **BlueStacks** (or BlueStacks Air on macOS) with **ADB enabled**, resolution `1280x720`, DPI `240`.
+### Yêu cầu hệ thống
+- **BlueStacks** (hoặc BlueStacks Air trên macOS) đã bật **ADB**, độ phân giải `1280x720`, DPI `240`.
