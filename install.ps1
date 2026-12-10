@@ -52,8 +52,17 @@ try {
     # when replacing an existing installation during in-app self-update.
     Set-Location -LiteralPath ([System.IO.Path]::GetTempPath())
 
-    $Running = Get-Process -Name $AppName -ErrorAction SilentlyContinue
-    if ($Running) {
+    $InstallPrefix = $InstallRoot.TrimEnd('\', '/') + '\'
+    $RunningByName = @(Get-Process -Name $AppName -ErrorAction SilentlyContinue)
+    $RunningByPath = @(Get-Process -ErrorAction SilentlyContinue | Where-Object {
+        try {
+            $_.Path -and $_.Path.StartsWith($InstallPrefix, [System.StringComparison]::OrdinalIgnoreCase)
+        } catch {
+            $false
+        }
+    })
+    $Running = @($RunningByName + $RunningByPath | Sort-Object Id -Unique)
+    if ($Running.Count -gt 0) {
         Write-Host "==> Closing running $AppName..."
         $Running | Stop-Process -Force -ErrorAction SilentlyContinue
         $Running | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue
@@ -70,26 +79,55 @@ try {
     }
 
     Write-Host "==> Installing to $InstallRoot..."
-    if (Test-Path $InstallRoot) {
-        $Removed = $false
-        for ($Attempt = 1; $Attempt -le 5; $Attempt++) {
+    New-Item -ItemType Directory -Path (Split-Path $InstallRoot -Parent) -Force | Out-Null
+    if (Test-Path -LiteralPath $InstallRoot) {
+        # Clear children inside $InstallRoot instead of removing the root directory itself.
+        # On Windows, child processes spawned by older builds (e.g. BlueStacks HD-Player.exe
+        # or background HD-Adb.exe) or an open File Explorer window can hold a CWD handle on
+        # $InstallRoot, blocking removal of the root folder even after AutoRok.exe has exited,
+        # while still allowing every file and subfolder inside it to be replaced cleanly.
+        for ($Attempt = 1; $Attempt -le 8; $Attempt++) {
             try {
-                Remove-Item -Path $InstallRoot -Recurse -Force -ErrorAction Stop
-                $Removed = $true
+                if (-not (Test-Path -LiteralPath $InstallRoot -PathType Container)) {
+                    Remove-Item -LiteralPath $InstallRoot -Force -ErrorAction Stop
+                    break
+                }
+                $Leftovers = @(Get-ChildItem -LiteralPath $InstallRoot -Force -ErrorAction Stop)
+                foreach ($Item in $Leftovers) {
+                    Remove-Item -LiteralPath $Item.FullName -Recurse -Force -ErrorAction Stop
+                }
                 break
             } catch {
-                if ($Attempt -eq 5) {
+                if ($Attempt -eq 8) {
                     throw "Could not replace $InstallRoot (files still in use): $($_.Exception.Message)"
+                }
+                $StillRunning = @(Get-Process -Name $AppName -ErrorAction SilentlyContinue)
+                if ($StillRunning.Count -gt 0) {
+                    $StillRunning | Stop-Process -Force -ErrorAction SilentlyContinue
+                    $StillRunning | Wait-Process -Timeout 5 -ErrorAction SilentlyContinue
                 }
                 Start-Sleep -Seconds 1
             }
         }
     }
-    New-Item -ItemType Directory -Path (Split-Path $InstallRoot -Parent) -Force | Out-Null
-    Copy-Item -Path $SourceDir -Destination $InstallRoot -Recurse -Force
+    if (-not (Test-Path -LiteralPath $InstallRoot -PathType Container)) {
+        New-Item -ItemType Directory -Path $InstallRoot -Force | Out-Null
+    }
+    Get-ChildItem -LiteralPath $SourceDir -Force | ForEach-Object {
+        Copy-Item -LiteralPath $_.FullName -Destination $InstallRoot -Recurse -Force
+    }
 
     # Remove Windows Mark-of-the-Web so SmartScreen does not nag on every launch.
     Get-ChildItem -Path $InstallRoot -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
+
+    # Keep the process WorkingDirectory outside $InstallRoot so spawned processes
+    # (BlueStacks HD-Player.exe, HD-Adb.exe) never inherit a lock on $InstallRoot.
+    $WorkingDir = if ([string]::IsNullOrWhiteSpace($env:APPDATA)) {
+        [System.IO.Path]::GetTempPath()
+    } else {
+        Join-Path $env:APPDATA $AppName
+    }
+    New-Item -ItemType Directory -Path $WorkingDir -Force | Out-Null
 
     # Create Start Menu and Desktop shortcuts.
     $WshShell = New-Object -ComObject WScript.Shell
@@ -101,7 +139,7 @@ try {
             $ShortcutPath = Join-Path $ShortcutDir "$AppName.lnk"
             $Shortcut = $WshShell.CreateShortcut($ShortcutPath)
             $Shortcut.TargetPath = $ExePath
-            $Shortcut.WorkingDirectory = $InstallRoot
+            $Shortcut.WorkingDirectory = $WorkingDir
             $Shortcut.Save()
         }
     }
@@ -115,7 +153,7 @@ try {
     if ($env:NO_LAUNCH -ne "1" -and (Test-Path $ExePath)) {
         Write-Host "==> Launching $AppName..."
         try {
-            Start-Process -FilePath $ExePath -WorkingDirectory $InstallRoot
+            Start-Process -FilePath $ExePath -WorkingDirectory $WorkingDir
         } catch {
             $ErrMsg = $_.Exception.Message
             $SacState = $null
