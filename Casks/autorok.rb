@@ -1,8 +1,8 @@
 cask "autorok" do
   arch arm: "arm64"
 
-  version "1.11.1"
-  sha256 "0b101dad85c4740b1320567c7042e4581fdd9955f045071e4728284948a71123"
+  version "1.12.0"
+  sha256 "cae348c0e42cbbabde1a97d419fa770b0c28fa8d90c3480a72890552d56c04ba"
 
   url "https://github.com/PLAYTOFU/auto-rok/releases/download/v#{version}/AutoRok-v#{version}-macos-#{arch}.dmg"
   name "AutoRok"
